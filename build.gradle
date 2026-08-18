@@ -1,117 +1,25 @@
 plugins {
-    id 'java-library'
-    id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.144'
-    id 'idea'
+    id 'fabric-loom' version '1.14.10' apply false
+    id 'net.neoforged.moddev' version '2.0.144' apply false
+    id 'net.minecraftforge.gradle' version '7.0.31' apply false
 }
 
-tasks.named('wrapper', Wrapper).configure {
-    distributionType = Wrapper.DistributionType.BIN
+tasks.register('build') {
+    group = 'build'
+    description = 'Build Forge, Fabric, and NeoForge jars'
+    dependsOn ':fabric:build', ':forge:build', ':neoforge:build'
+    finalizedBy 'collectJars'
 }
 
-version = mod_version
-group = mod_group_id
-
-base {
-    archivesName = mod_id
-}
-
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
-
-repositories {
-    maven {
-        name = 'CurseMaven'
-        url = 'https://www.cursemaven.com'
-        content {
-            includeGroup 'curse.maven'
-        }
-    }
-}
-
-neoForge {
-    version = project.neo_version
-
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
-
-    runs {
-        client {
-            client()
-        }
-
-        server {
-            server()
-            programArgument '--nogui'
-        }
-
-        configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            systemProperty 'mixin.env.disableRefMap', 'true'
-            logLevel = org.slf4j.event.Level.DEBUG
-        }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
-    }
-}
-
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
-}
-
-dependencies {
-    implementation "curse.maven:sophisticated-core-${sc_curse_id}:${sc_file_id}"
-    implementation "curse.maven:sophisticated-backpacks-${sb_curse_id}:${sb_file_id}"
-}
-
-var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    var replaceProperties = [
-            minecraft_version      : minecraft_version,
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            neo_version_range      : neo_version_range,
-            loader_version_range   : loader_version_range,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_version            : mod_version,
-            mod_authors            : mod_authors,
-            mod_description        : mod_description
-    ]
-    inputs.properties replaceProperties
-    expand replaceProperties
-    from 'src/main/templates'
-    into 'build/generated/sources/modMetadata'
-}
-
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
-
-publishing {
-    publications {
-        register('mavenJava', MavenPublication) {
-            from components.java
-        }
-    }
-    repositories {
-        maven {
-            url "file://${project.projectDir}/repo"
-        }
-    }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-}
-
-idea {
-    module {
-        downloadSources = true
-        downloadJavadoc = true
-    }
+tasks.register('collectJars', Copy) {
+    group = 'build'
+    description = 'Copy loader jars into the root build/libs folder'
+    dependsOn ':fabric:build', ':forge:build', ':neoforge:build'
+    from project(':fabric').layout.buildDirectory.dir('libs')
+    from project(':forge').layout.buildDirectory.dir('libs')
+    from project(':neoforge').layout.buildDirectory.dir('libs')
+    into layout.buildDirectory.dir('libs')
+    include '*.jar'
+    exclude '*-sources.jar', '*-javadoc.jar', '*-dev.jar', '*-dev-shadow.jar'
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }

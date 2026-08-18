@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.mikemoe.sophisticatedgreed.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "InceptionUpgradeWrapperMixin",
+    "ItemEntityPickupMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
